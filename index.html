@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ML Explainer by Ajay | LLM & Random Forest</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#08090f;--card:#12152a;--border:#1e2140;
+    --text:#e2e8f0;--muted:#6b7280;--sub:#4b5563;
+    --amber:#f59e0b;--cyan:#06b6d4;--purple:#8b5cf6;
+    --pink:#ec4899;--green:#10b981;--orange:#f97316;
+    --red:#ef4444;
+  }
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:'Sora',sans-serif;min-height:100vh;
+    background-image:radial-gradient(ellipse at 20% 20%,#8b5cf611 0%,transparent 50%),
+                     radial-gradient(ellipse at 80% 80%,#06b6d411 0%,transparent 50%);
+  }
+  ::-webkit-scrollbar{width:6px;height:6px;}
+  ::-webkit-scrollbar-track{background:#111;}
+  ::-webkit-scrollbar-thumb{background:#333;border-radius:3px;}
+
+  /* NAV */
+  nav{
+    position:sticky;top:0;z-index:100;
+    background:#08090fcc;backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);
+    padding:12px 24px;display:flex;align-items:center;justify-content:space-between;
+  }
+  .nav-logo{font-weight:800;font-size:16px;letter-spacing:-0.5px;}
+  .nav-logo span{background:linear-gradient(90deg,var(--purple),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .nav-tabs{display:flex;gap:6px;}
+  .nav-tab{
+    padding:6px 14px;border-radius:8px;border:1.5px solid transparent;
+    background:none;color:var(--muted);font-size:12px;font-weight:600;
+    cursor:pointer;font-family:'Sora',sans-serif;transition:all .2s;
+  }
+  .nav-tab.active,.nav-tab:hover{color:var(--text);border-color:var(--border);background:var(--card);}
+  .nav-tab.active{color:var(--purple);border-color:var(--purple);}
+
+  /* HERO */
+  .hero{
+    text-align:center;padding:60px 20px 40px;
+    max-width:700px;margin:0 auto;
+  }
+  .hero-badge{
+    display:inline-block;padding:4px 14px;border-radius:999px;
+    background:#8b5cf622;border:1px solid #8b5cf644;
+    color:var(--purple);font-size:11px;letter-spacing:3px;
+    text-transform:uppercase;font-weight:600;margin-bottom:16px;
+  }
+  .hero h1{font-size:clamp(28px,6vw,52px);font-weight:800;line-height:1.1;letter-spacing:-2px;margin-bottom:14px;}
+  .hero h1 .g1{background:linear-gradient(90deg,var(--purple),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .hero h1 .g2{background:linear-gradient(90deg,var(--cyan),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .hero p{color:var(--muted);font-size:15px;line-height:1.7;max-width:480px;margin:0 auto 24px;}
+  .hero-chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+  .chip{
+    padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;
+    font-family:'JetBrains Mono',monospace;
+  }
+
+  /* SECTION */
+  .section{max-width:900px;margin:0 auto;padding:0 16px 60px;}
+  .section-hidden{display:none;}
+
+  /* CARDS */
+  .card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:16px;padding:22px;margin-bottom:16px;
+  }
+  .card-accent{border-left:3px solid var(--purple);}
+
+  /* STEP PIPELINE */
+  .pipeline{
+    display:flex;align-items:center;overflow-x:auto;
+    background:#0c0e1a;border-radius:14px;padding:14px 16px;
+    border:1px solid var(--border);margin-bottom:20px;gap:0;
+  }
+  .pipe-btn{
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    background:none;border:1.5px solid transparent;border-radius:10px;
+    padding:7px 10px;cursor:pointer;font-family:'Sora',sans-serif;
+    transition:all .2s;white-space:nowrap;
+  }
+  .pipe-btn .pipe-icon{font-size:18px;}
+  .pipe-btn .pipe-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--sub);}
+  .pipe-sep{flex:1;height:2px;background:var(--border);min-width:8px;transition:background .4s;}
+  .pipe-sep.done{background:linear-gradient(90deg,var(--purple),var(--cyan));}
+
+  /* STEP CONTENT */
+  .step-card{border-radius:14px;padding:20px;margin-bottom:16px;animation:fadeUp .35s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  .step-analogy{
+    border-radius:8px;padding:10px 14px;
+    font-size:13px;font-style:italic;color:#cbd5e1;margin:10px 0;
+  }
+  .step-concept{font-size:13.5px;color:#94a3b8;line-height:1.75;}
+
+  /* TOKEN PILLS */
+  .token-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  .token-pill{
+    background:#06b6d422;border:1.5px solid var(--cyan);
+    border-radius:8px;padding:6px 14px;font-family:'JetBrains Mono',monospace;
+    font-size:14px;color:var(--cyan);font-weight:700;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+  }
+  .token-pill small{font-size:9px;color:var(--sub);}
+
+  /* VECTOR BARS */
+  .vec-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+  .vec-label{width:80px;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;}
+  .vec-bars{display:flex;gap:3px;align-items:flex-end;height:40px;}
+  .vec-bar{width:12px;border-radius:3px 3px 0 0;min-height:2px;transition:height .4s;}
+  .vec-nums{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--sub);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  /* ATTENTION GRID */
+  .attn-table{border-collapse:collapse;font-size:11px;font-family:'JetBrains Mono',monospace;}
+  .attn-table td{padding:5px 8px;text-align:center;border:1px solid var(--border);border-radius:4px;}
+
+  /* PREDICTION BARS */
+  .pred-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .pred-rank{
+    width:26px;height:26px;border-radius:7px;display:flex;align-items:center;
+    justify-content:center;font-size:11px;font-weight:800;
+  }
+  .pred-word{width:80px;font-family:'JetBrains Mono',monospace;font-size:13px;}
+  .pred-track{flex:1;background:#0c0e1a;border-radius:6px;height:10px;overflow:hidden;}
+  .pred-fill{height:100%;border-radius:6px;transition:width .5s;}
+  .pred-pct{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);width:46px;text-align:right;}
+
+  /* CODE BLOCK */
+  .code-block{border-radius:10px;overflow:hidden;border:1px solid var(--border);margin-top:14px;}
+  .code-header{background:#0c0e1a;padding:7px 14px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;}
+  .code-body{background:#080a12;padding:14px 16px;font-size:12px;line-height:1.75;color:#a5f3fc;font-family:'JetBrains Mono',monospace;overflow-x:auto;white-space:pre;}
+
+  /* CONTROLS */
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+  .ctrl-btn{
+    padding:8px 18px;border-radius:8px;font-size:13px;font-weight:700;
+    cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s;
+    border:1.5px solid;
+  }
+
+  /* INPUT */
+  .text-input-wrap{
+    background:var(--card);border:1.5px solid var(--border);
+    border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px;
+    margin-bottom:18px;
+  }
+  .text-input{
+    flex:1;background:transparent;border:none;outline:none;
+    color:var(--text);font-size:15px;font-family:'JetBrains Mono',monospace;font-weight:600;
+  }
+
+  /* RF SECTION */
+  .slider-wrap{margin-bottom:16px;}
+  .slider-top{display:flex;justify-content:space-between;margin-bottom:6px;}
+  .slider-label{font-size:13px;color:var(--muted);}
+  .slider-val{font-size:14px;font-family:'JetBrains Mono',monospace;font-weight:700;}
+  input[type=range]{width:100%;cursor:pointer;height:4px;border-radius:2px;}
+  .vote-grid{display:flex;gap:6px;flex-wrap:wrap;}
+  .vote-box{
+    width:36px;height:36px;border-radius:7px;display:flex;align-items:center;
+    justify-content:center;font-size:16px;border:1.5px solid;
+  }
+
+  /* RESULT BOX */
+  .result-box{border-radius:14px;padding:22px;text-align:center;border:2px solid;}
+  .result-emoji{font-size:44px;margin-bottom:8px;}
+  .result-word{font-size:26px;font-weight:800;margin-bottom:4px;}
+  .result-conf{font-size:13px;}
+
+  /* PIPELINE SUMMARY */
+  .summary-bar{
+    background:#0c0e1a;border:1px solid var(--border);border-radius:12px;
+    padding:14px 18px;margin-top:20px;
+  }
+  .summary-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;}
+  .summary-chip{
+    padding:4px 10px;border-radius:8px;font-size:11px;font-weight:600;
+    display:flex;gap:4px;align-items:center;
+  }
+  .insight-box{
+    margin-top:12px;padding:10px 14px;background:#8b5cf611;
+    border:1px solid #8b5cf633;border-radius:10px;font-size:13px;line-height:1.7;
+  }
+  .insight-box code{color:var(--text);background:var(--border);padding:1px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;}
+
+  /* CONCEPT CARDS ROW */
+  .concept-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:24px;}
+  .concept-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;}
+  .concept-icon{font-size:22px;margin-bottom:6px;}
+  .concept-title{font-weight:700;font-size:13px;margin-bottom:4px;}
+  .concept-desc{color:var(--muted);font-size:12px;line-height:1.5;}
+
+  /* FOOTER */
+  footer{
+    text-align:center;padding:30px 20px;color:var(--sub);font-size:12px;
+    border-top:1px solid var(--border);
+  }
+  footer a{color:var(--purple);text-decoration:none;}
+
+  @media(max-width:600px){
+    .hero h1{font-size:28px;}
+    .nav-tabs{gap:4px;}
+    .nav-tab{padding:5px 10px;font-size:11px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">ML<span>Explainer</span> · Ajay</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showSection('home')">🏠 Home</button>
+    <button class="nav-tab" onclick="showSection('llm')">🧠 LLM</button>
+    <button class="nav-tab" onclick="showSection('rf')">🌲 Random Forest</button>
+  </div>
+</nav>
+
+<!-- ══════════ HOME SECTION ══════════ -->
+<div id="sec-home">
+  <div class="hero">
+    <div class="hero-badge">By Ajay · Student Project</div>
+    <h1>Learn <span class="g1">LLMs</span> &<br/><span class="g2">Random Forests</span><br/>step by step</h1>
+    <p>Two powerful ML algorithms explained interactively — no API key, no libraries, runs entirely in your browser.</p>
+    <div class="hero-chips">
+      <span class="chip" style="background:#8b5cf622;border:1px solid #8b5cf644;color:#8b5cf6;">Zero API Key</span>
+      <span class="chip" style="background:#06b6d422;border:1px solid #06b6d444;color:#06b6d4;">Pure JavaScript</span>
+      <span class="chip" style="background:#10b98122;border:1px solid #10b98144;color:#10b981;">Interactive</span>
+      <span class="chip" style="background:#f59e0b22;border:1px solid #f59e0b44;color:#f59e0b;">Student Friendly</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="concept-row">
+      <div class="concept-card" style="border-left:3px solid var(--purple);">
+        <div class="concept-icon">🧠</div>
+        <div class="concept-title">Large Language Model</div>
+        <div class="concept-desc">See exactly how text becomes tokens → vectors → attention → predictions. Every step visualized live.</div>
+        <br/>
+        <button class="ctrl-btn" style="border-color:var(--purple);color:var(--purple);background:#8b5cf611;" onclick="showSection('llm')">Explore LLM →</button>
+      </div>
+      <div class="concept-card" style="border-left:3px solid var(--green);">
+        <div class="concept-icon">🌲</div>
+        <div class="concept-title">Random Forest</div>
+        <div class="concept-desc">Adjust student data sliders and watch a real forest of decision trees vote on pass/fail in real time.</div>
+        <br/>
+        <button class="ctrl-btn" style="border-color:var(--green);color:var(--green);background:#10b98111;" onclick="showSection('rf')">Explore RF →</button>
+      </div>
+      <div class="concept-card" style="border-left:3px solid var(--cyan);">
+        <div class="concept-icon">💻</div>
+        <div class="concept-title">See the Code</div>
+        <div class="concept-desc">Every step shows the actual JavaScript implementation — not pseudocode. Real math, real logic.</div>
+        <br/>
+        <a href="https://github.com/Ajay26git" target="_blank"><button class="ctrl-btn" style="border-color:var(--cyan);color:var(--cyan);background:#06b6d411;">GitHub →</button></a>
+      </div>
+    </div>
+
+    <div class="card" style="text-align:center;padding:30px;">
+      <div style="font-size:36px;margin-bottom:12px;">🎓</div>
+      <div style="font-weight:800;font-size:18px;margin-bottom:8px;">Built for Students, by a Student</div>
+      <div style="color:var(--muted);font-size:14px;max-width:500px;margin:0 auto;">
+        This project demonstrates two foundational ML algorithms from scratch — no black boxes, no hidden magic. Every calculation is visible and explained.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ LLM SECTION ══════════ -->
+<div id="sec-llm" class="section-hidden">
+<div class="section">
+  <div style="padding:40px 0 20px;text-align:center;">
+    <div style="font-size:11px;letter-spacing:4px;color:var(--purple);text-transform:uppercase;margin-bottom:8px;">Deep Learning · No API</div>
+    <h2 style="font-size:28px;font-weight:800;letter-spacing:-1px;margin-bottom:8px;">How an LLM Works</h2>
+    <p style="color:var(--muted);font-size:14px;">Type any sentence and walk through every step of language model inference.</p>
+  </div>
+
+  <!-- Input -->
+  <div class="text-input-wrap">
+    <span style="font-size:18px;">📝</span>
+    <input class="text-input" id="llm-input" value="the cat sits" oninput="llmUpdate()" placeholder="Type a sentence..."/>
+    <span id="llm-token-count" style="color:var(--border);font-size:12px;">3 tokens</span>
+  </div>
+
+  <!-- Pipeline -->
+  <div class="pipeline" id="llm-pipeline"></div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="ctrl-btn" id="btn-prev" style="border-color:var(--border);color:var(--muted);" onclick="llmPrev()">← Prev</button>
+    <button class="ctrl-btn" id="btn-next" style="border-color:var(--purple);color:var(--purple);background:#8b5cf611;" onclick="llmNext()">Next Step →</button>
+    <button class="ctrl-btn" id="btn-auto" style="border-color:var(--green);color:var(--green);background:#10b98111;" onclick="llmAuto()">▶ Auto Play</button>
+    <button class="ctrl-btn" style="border-color:var(--border);color:var(--muted);" onclick="llmReset()">↺ Reset</button>
+  </div>
+
+  <!-- Step Content -->
+  <div id="llm-step-content"></div>
+
+  <!-- Summary -->
+  <div class="summary-bar">
+    <div style="font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;">Full Pipeline</div>
+    <div class="summary-chips" id="llm-summary-chips"></div>
+    <div class="insight-box">
+      <span style="color:var(--purple);font-weight:700;">🔑 The big idea: </span>
+      <span style="color:#9ca3af;">An LLM is a function: <code>text → tokens → vectors → attention → context → probabilities</code>. It never "understands" — it predicts the statistically most likely next token, billions of times.</span>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════ RANDOM FOREST SECTION ══════════ -->
+<div id="sec-rf" class="section-hidden">
+<div class="section">
+  <div style="padding:40px 0 20px;text-align:center;">
+    <div style="font-size:11px;letter-spacing:4px;color:var(--green);text-transform:uppercase;margin-bottom:8px;">Machine Learning · No API</div>
+    <h2 style="font-size:28px;font-weight:800;letter-spacing:-1px;margin-bottom:8px;">Random Forest Explorer</h2>
+    <p style="color:var(--muted);font-size:14px;">Adjust student data below — the forest predicts pass or fail in real time.</p>
+  </div>
+
+  <div class="concept-row">
+    <div class="concept-card"><div class="concept-icon">🌳</div><div class="concept-title">Decision Tree</div><div class="concept-desc">Asks yes/no questions about features to classify data</div></div>
+    <div class="concept-card"><div class="concept-icon">🎲</div><div class="concept-title">Bootstrap Sampling</div><div class="concept-desc">Each tree trains on a random subset of data (with replacement)</div></div>
+    <div class="concept-card"><div class="concept-icon">🗳️</div><div class="concept-title">Majority Vote</div><div class="concept-desc">All trees vote — most popular answer wins</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+
+    <!-- Input Panel -->
+    <div class="card">
+      <div style="font-weight:700;color:var(--green);margin-bottom:18px;">📊 Student Data</div>
+
+      <div class="slider-wrap">
+        <div class="slider-top">
+          <span class="slider-label">Study Hours / day</span>
+          <span class="slider-val" id="v-study" style="color:var(--green);">5h</span>
+        </div>
+        <input type="range" min="0" max="10" value="5" id="s-study" oninput="rfUpdate()" style="accent-color:var(--green)"/>
+      </div>
+
+      <div class="slider-wrap">
+        <div class="slider-top">
+          <span class="slider-label">Sleep Hours / night</span>
+          <span class="slider-val" id="v-sleep" style="color:var(--cyan);">7h</span>
+        </div>
+        <input type="range" min="3" max="10" value="7" id="s-sleep" oninput="rfUpdate()" style="accent-color:var(--cyan)"/>
+      </div>
+
+      <div class="slider-wrap">
+        <div class="slider-top">
+          <span class="slider-label">Attendance %</span>
+          <span class="slider-val" id="v-att" style="color:var(--purple);">75%</span>
+        </div>
+        <input type="range" min="0" max="100" value="75" id="s-att" oninput="rfUpdate()" style="accent-color:var(--purple)"/>
+      </div>
+
+      <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:6px;">
+        <div class="slider-top" style="margin-bottom:8px;">
+          <span class="slider-label">Number of Trees</span>
+          <span class="slider-val" id="v-trees" style="color:#8b5cf6;">5</span>
+        </div>
+        <input type="range" min="1" max="10" value="5" id="s-trees" oninput="rfUpdate()" style="accent-color:#8b5cf6"/>
+        <button onclick="rfRebuild()" id="rf-rebuild-btn" style="margin-top:12px;width:100%;padding:10px;border-radius:8px;background:#8b5cf622;border:1.5px solid var(--purple);color:var(--purple);font-weight:700;font-size:13px;cursor:pointer;font-family:'Sora',sans-serif;">
+          🔄 Rebuild Forest
+        </button>
+      </div>
+    </div>
+
+    <!-- Result Panel -->
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div id="rf-result-box" class="result-box" style="flex:1;border-color:var(--green);background:#0a2a1e;">
+        <div class="result-emoji">🎉</div>
+        <div class="result-word" style="color:var(--green);">PASS</div>
+        <div class="result-conf" style="color:var(--muted);">Confidence: <b id="rf-conf" style="color:var(--text);">80%</b></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:600;font-size:13px;color:var(--orange);margin-bottom:10px;">🗳️ Tree Votes</div>
+        <div class="vote-grid" id="rf-votes"></div>
+        <div style="margin-top:10px;display:flex;gap:14px;">
+          <div style="font-size:12px;color:var(--green);">✓ Pass: <b id="rf-pass-count">4</b></div>
+          <div style="font-size:12px;color:var(--red);">✗ Fail: <b id="rf-fail-count">1</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RF Code -->
+  <div class="card">
+    <div style="font-weight:700;color:var(--amber);margin-bottom:14px;">💻 How it works (actual code)</div>
+    <div class="code-block">
+      <div class="code-header">random_forest.js — core algorithm</div>
+      <div class="code-body">// 1. Gini Impurity — how mixed is a group?
+function gini(labels) {
+  const counts = {};
+  labels.forEach(l => counts[l] = (counts[l]||0)+1);
+  return 1 - Object.values(counts).reduce(
+    (s,c) => s + (c/labels.length)**2, 0
+  );
+}
+
+// 2. Bootstrap Sample — random subset WITH replacement
+function bootstrap(data) {
+  return Array.from({length: data.length}, () =>
+    data[Math.floor(Math.random() * data.length)]
+  );
+}
+
+// 3. Build Forest — N trees, each on a different sample
+function buildForest(data, nTrees = 5) {
+  return Array.from({length: nTrees}, () =>
+    buildTree(bootstrap(data))  // each tree is unique!
+  );
+}
+
+// 4. Predict — majority vote across all trees
+function predict(forest, features) {
+  const votes = forest.map(tree => predictTree(tree, features));
+  const passVotes = votes.filter(v => v===1).length;
+  return passVotes > votes.length/2 ? "PASS" : "FAIL";
+}
+
+// Usage:
+const forest = buildForest(trainingData, 5);
+predict(forest, [studyHours, sleepHours, attendance]);</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  Built with ❤️ by <a href="https://github.com/Ajay26git" target="_blank">Ajay</a> · Pure HTML + JavaScript · No frameworks, no API keys<br/>
+  <span style="font-size:11px;margin-top:4px;display:block;">Random Forest & LLM algorithms implemented from scratch for educational purposes</span>
+</footer>
+
+<script>
+// ═══════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════
+function showSection(name) {
+  ['home','llm','rf'].forEach(s => {
+    document.getElementById('sec-'+s).classList.toggle('section-hidden', s!==name);
+  });
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    t.classList.toggle('active', ['home','llm','rf'][i]===name);
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ═══════════════════════════════════════
+//  LLM ENGINE
+// ═══════════════════════════════════════
+const LLM_STEPS = [
+  {id:'input',  icon:'📝', label:'Input',      color:'#f59e0b'},
+  {id:'tok',    icon:'✂️', label:'Tokenize',   color:'#06b6d4'},
+  {id:'embed',  icon:'🧮', label:'Embeddings', color:'#8b5cf6'},
+  {id:'attn',   icon:'👁️', label:'Attention',  color:'#ec4899'},
+  {id:'ctx',    icon:'🔀', label:'Context',    color:'#10b981'},
+  {id:'pred',   icon:'🎯', label:'Predict',    color:'#f97316'},
+];
+const VOCAB=['the','a','is','are','was','be','to','of','and','in','cat','dog','sun','moon','sky','rain','fire','water','runs','flies','shines','falls','rises','sleeps','jumps','bright','dark','fast','slow','warm','cold','happy','sad','today','tomorrow','always','never','here','there','above','below'];
+
+let llmStep = 0, llmTimer = null;
+
+function tokenize(t){return t.trim().toLowerCase().split(/\s+/).filter(Boolean);}
+
+function hashEmbed(word,dim=8){
+  let h=5381;
+  for(let i=0;i<word.length;i++) h=((h<<5)+h)^word.charCodeAt(i);
+  const v=[];
+  for(let i=0;i<dim;i++){h=((h<<5)+h)^(i*2654435761);v.push(((h&0xffff)/0xffff)*2-1);}
+  const norm=Math.sqrt(v.reduce((s,x)=>s+x*x,0))||1;
+  return v.map(x=>x/norm);
+}
+
+function dot(a,b){return a.reduce((s,v,i)=>s+v*b[i],0);}
+
+function softmax(arr){
+  const m=Math.max(...arr),e=arr.map(x=>Math.exp(x-m)),s=e.reduce((a,b)=>a+b,0);
+  return e.map(x=>x/s);
+}
+
+function attnWeights(q,keys){return softmax(keys.map(k=>dot(q,k)/Math.sqrt(q.length)));}
+
+function ctxVec(ws,vals){
+  const d=vals[0].length,c=new Array(d).fill(0);
+  ws.forEach((w,i)=>vals[i].forEach((v,j)=>c[j]+=w*v));
+  return c;
+}
+
+function cosSim(a,b){const d=dot(a,b),na=Math.sqrt(a.reduce((s,v)=>s+v*v,0)),nb=Math.sqrt(b.reduce((s,v)=>s+v*v,0));return d/(na*nb+1e-8);}
+
+function predictNext(cv,top=6){
+  return VOCAB.map(w=>({word:w,score:cosSim(cv,hashEmbed(w))})).sort((a,b)=>b.score-a.score).slice(0,top);
+}
+
+function llmData(){
+  const input=document.getElementById('llm-input').value||'hello world';
+  const tokens=tokenize(input);
+  const embs=tokens.map(hashEmbed);
+  const allW=tokens.map((_,qi)=>attnWeights(embs[qi],embs));
+  const ctxs=tokens.map((_,qi)=>ctxVec(allW[qi],embs));
+  const preds=predictNext(ctxs[ctxs.length-1]);
+  return {input,tokens,embs,allW,ctxs,preds};
+}
+
+function llmUpdate(){
+  const d=llmData();
+  document.getElementById('llm-token-count').textContent=d.tokens.length+' tokens';
+  renderPipeline();
+  renderStep();
+  renderSummary();
+}
+
+function renderPipeline(){
+  const el=document.getElementById('llm-pipeline');
+  el.innerHTML='';
+  LLM_STEPS.forEach((s,i)=>{
+    const btn=document.createElement('button');
+    btn.className='pipe-btn';
+    btn.style.borderColor=i===llmStep?s.color:'transparent';
+    btn.style.background=i===llmStep?s.color+'22':'none';
+    btn.innerHTML=`<span class="pipe-icon">${s.icon}</span><span class="pipe-label" style="color:${i===llmStep?s.color:'#4b5563'}">${s.label}</span>`;
+    btn.onclick=()=>{llmStep=i;renderPipeline();renderStep();};
+    el.appendChild(btn);
+    if(i<LLM_STEPS.length-1){
+      const sep=document.createElement('div');
+      sep.className='pipe-sep'+(i<llmStep?' done':'');
+      el.appendChild(sep);
+    }
+  });
+  document.getElementById('btn-prev').style.opacity=llmStep===0?'0.3':'1';
+  document.getElementById('btn-next').style.opacity=llmStep===LLM_STEPS.length-1?'0.3':'1';
+}
+
+function renderStep(){
+  const d=llmData();
+  const el=document.getElementById('llm-step-content');
+  const s=LLM_STEPS[llmStep];
+  let html='';
+
+  const card=(title,analogy,concept,extra,code,codeTitle)=>`
+    <div class="step-card" style="background:${s.color}11;border:1.5px solid ${s.color}44;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <span style="font-size:24px;">${s.icon}</span>
+        <h3 style="font-size:17px;font-weight:800;color:${s.color};">${title}</h3>
+      </div>
+      <div class="step-analogy" style="background:${s.color}18;border:1px solid ${s.color}33;">${analogy}</div>
+      <div class="step-concept">${concept}</div>
+      ${extra}
+      <div class="code-block">
+        <div class="code-header">💻 ${codeTitle}</div>
+        <div class="code-body">${code}</div>
+      </div>
+    </div>`;
+
+  if(llmStep===0){
+    html=card(
+      'Step 0 — Raw Text Input',
+      '🧠 Think of it like writing a question on paper — the model starts with raw human language.',
+      'An LLM receives plain text. Before understanding anything, this text must become numbers.',
+      `<div style="margin-top:14px;"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Your input:</div>
+       <div style="font-family:'JetBrains Mono',monospace;font-size:20px;color:${s.color};margin-top:6px;">"${d.input}"</div>
+       <div style="margin-top:10px;color:var(--muted);font-size:12px;">👆 Change the sentence at the top and watch all steps update!</div></div>`,
+      `// Raw input — just a string\nconst input = "${d.input}";\n// The model cannot process text directly.\n// It needs numbers. That's what the next steps do.`,
+      'What the model receives'
+    );
+  } else if(llmStep===1){
+    const pills=d.tokens.map((t,i)=>`<div class="token-pill"><span>${t}</span><small>token #${i}</small></div>`).join('');
+    html=card(
+      'Step 1 — Tokenization',
+      '✂️ Like cutting a sentence into puzzle pieces. Each piece is called a token.',
+      'Tokenization splits text into chunks. Real LLMs use subword BPE tokenizers — the idea is the same: manageable units.',
+      `<div style="margin-top:14px;"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Tokens (${d.tokens.length} total):</div><div class="token-grid">${pills}</div></div>`,
+      `function tokenize(text) {\n  // Real LLMs use Byte-Pair Encoding (BPE)\n  // We split by spaces for simplicity\n  return text.trim().toLowerCase().split(/\\s+/);\n}\n\ntokenize("${d.input}")\n// → ${JSON.stringify(d.tokens)}`,
+      'Tokenizer (simplified)'
+    );
+  } else if(llmStep===2){
+    const rows=d.tokens.map((t,i)=>{
+      const bars=d.embs[i].map(v=>`<div class="vec-bar" style="height:${Math.abs(v)*100}%;background:${v>=0?s.color:'#ff5c5c'};"></div>`).join('');
+      return `<div class="vec-row"><div class="vec-label" style="color:${s.color};">"${t}"</div><div class="vec-bars">${bars}</div><div class="vec-nums">[${d.embs[i].map(v=>v.toFixed(2)).join(', ')}]</div></div>`;
+    }).join('');
+    html=card(
+      'Step 2 — Token Embeddings',
+      '📍 Like giving each word GPS coordinates in meaning-space. Similar words end up near each other.',
+      'Each token → a vector (list of numbers). Words with similar meanings have similar vectors. Real models learn these from billions of examples.',
+      `<div style="margin-top:14px;"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Embeddings (each token → 8 numbers):</div>${rows}</div>`,
+      `// Real LLMs have a learned embedding table (millions of params)\n// We use a deterministic hash for illustration:\nfunction embed(word, dim = 8) {\n  let h = 5381;\n  for (const c of word) h = (h * 33) ^ c.charCodeAt(0);\n  return Array.from({length: dim}, (_, i) => {\n    h = (h * 33) ^ (i * 2654435761);\n    return normalize((h & 0xffff) / 0xffff * 2 - 1);\n  });\n}\n// "cat" → [0.23, -0.71, 0.44, ...]`,
+      'Embedding (hash-based demo)'
+    );
+  } else if(llmStep===3){
+    const headerCells=d.tokens.map(t=>`<td style="color:${s.color};font-weight:700;padding:5px 8px;">${t}</td>`).join('');
+    const rows=d.tokens.map((qt,qi)=>{
+      const cells=d.allW[qi].map((w,ki)=>{
+        const alpha=(w).toFixed(2);
+        return `<td style="background:rgba(236,72,153,${alpha});color:${w>0.4?'#fff':'#e2e8f0'};padding:5px 8px;border:1px solid var(--border);border-radius:3px;">${alpha}</td>`;
+      }).join('');
+      return `<tr><td style="color:var(--pink);font-weight:700;padding:5px 8px;">${qt}</td>${cells}</tr>`;
+    }).join('');
+    const lastToken=d.tokens[d.tokens.length-1]||'word';
+    const lastWeights=d.allW[d.allW.length-1]||[];
+    const wStr=d.tokens.map((t,i)=>`"${t}": ${lastWeights[i]?.toFixed(2)||'0.00'}`).join(', ');
+    html=card(
+      'Step 3 — Self-Attention',
+      '👁️ Every word "looks at" every other word and decides: how relevant are you to understanding ME?',
+      'Self-attention is the heart of the Transformer. Each token computes a Query vs Keys, producing attention scores.',
+      `<div style="margin-top:14px;"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Attention weights (rows=query, cols=key):</div>
+       <div style="overflow-x:auto;"><table class="attn-table"><thead><tr><td style="color:var(--muted);padding:5px 8px;">q →</td>${headerCells}</tr></thead><tbody>${rows}</tbody></table></div>
+       <div style="margin-top:8px;font-size:12px;color:var(--muted);">🔥 Darker = more attention. Each row sums to 1.0 (softmax).</div></div>`,
+      `// Q · K^T / sqrt(d_k), then softmax\nfunction attention(query, keys) {\n  const scores = keys.map(k =>\n    dotProduct(query, k) / Math.sqrt(query.length)\n  );\n  return softmax(scores); // sums to 1.0\n}\n\n// For "${lastToken}" attending to all:\n// ${wStr}`,
+      'Attention calculation'
+    );
+  } else if(llmStep===4){
+    const rows=d.tokens.map((t,i)=>{
+      const bars=d.ctxs[i].map(v=>`<div class="vec-bar" style="height:${Math.abs(v)*100}%;background:${v>=0?s.color:'#ff5c5c'};"></div>`).join('');
+      return `<div class="vec-row"><div class="vec-label" style="color:${s.color};">"${t}"</div><div class="vec-bars">${bars}</div><div class="vec-nums">[${d.ctxs[i].map(v=>v.toFixed(2)).join(', ')}]</div></div>`;
+    }).join('');
+    html=card(
+      'Step 4 — Context Vector',
+      '🎨 Mix all token meanings together using attention weights as a recipe — important tokens get blended in more.',
+      'The context vector is a weighted average of all token embeddings, guided by attention. The same word gets a different context vector depending on its surroundings.',
+      `<div style="margin-top:14px;"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Context vectors (after attention blending):</div>${rows}</div>`,
+      `// Weighted sum of value vectors\nfunction contextVector(weights, values) {\n  return values[0].map((_, dim) =>\n    weights.reduce(\n      (sum, w, i) => sum + w * values[i][dim], 0\n    )\n  );\n}\n\n// "bank" means different things in:\n//   "river bank" vs "savings bank"`,
+      'Building the context vector'
+    );
+  } else if(llmStep===5){
+    const bars=d.preds.map((p,i)=>{
+      const pct=((p.score+1)/2*100).toFixed(0);
+      const isTop=i===0;
+      return `<div class="pred-row">
+        <div class="pred-rank" style="background:${isTop?'#f9731622':'var(--border)'};border:1.5px solid ${isTop?'var(--orange)':'#2a2d4a'};color:${isTop?'var(--orange)':'var(--muted)'}">#${i+1}</div>
+        <div class="pred-word" style="color:${isTop?'var(--orange)':'var(--text)'};font-weight:${isTop?700:400};">"${p.word}"</div>
+        <div class="pred-track"><div class="pred-fill" style="width:${pct}%;background:${isTop?'linear-gradient(90deg,#f97316,#fbbf24)':'linear-gradient(90deg,#374151,#4b5563)'}"></div></div>
+        <div class="pred-pct">${(p.score*100).toFixed(1)}%</div>
+      </div>`;
+    }).join('');
+    const lastT=d.tokens[d.tokens.length-1]||'';
+    html=card(
+      'Step 5 — Next Token Prediction',
+      '🎯 The model looks at the context vector and asks: which word in my vocabulary fits best here?',
+      'The final context vector is compared against all vocabulary words. The most similar word is the prediction. Real LLMs use a giant weight matrix over 50,000+ tokens.',
+      `<div style="margin-top:14px;"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Top predicted tokens after "${lastT}":</div>${bars}</div>`,
+      `// Compare context vector to every word in vocabulary\nfunction predictNext(ctxVec, vocab) {\n  return vocab\n    .map(word => ({\n      word,\n      score: cosineSimilarity(ctxVec, embed(word))\n    }))\n    .sort((a, b) => b.score - a.score);\n}\n\n// Top prediction after "${d.input}":\n// → "${d.preds[0]?.word}"  (score: ${d.preds[0]?.score.toFixed(3)})`,
+      'Prediction via similarity'
+    );
+  }
+  el.innerHTML=html;
+}
+
+function renderSummary(){
+  const el=document.getElementById('llm-summary-chips');
+  el.innerHTML=LLM_STEPS.map((s,i)=>`
+    <div class="summary-chip" style="background:${i<=llmStep?s.color+'22':'var(--border)'};border:1px solid ${i<=llmStep?s.color:'#2a2d4a'};color:${i<=llmStep?s.color:'var(--sub)'};">
+      <span>${s.icon}</span>${s.label}
+    </div>
+    ${i<LLM_STEPS.length-1?`<span style="color:${i<llmStep?'#4b5563':'var(--border)'};font-size:14px;">→</span>`:''}
+  `).join('');
+}
+
+function llmNext(){if(llmStep<LLM_STEPS.length-1){llmStep++;renderPipeline();renderStep();}}
+function llmPrev(){if(llmStep>0){llmStep--;renderPipeline();renderStep();}}
+function llmReset(){llmStep=0;stopAuto();renderPipeline();renderStep();}
+function stopAuto(){clearInterval(llmTimer);llmTimer=null;document.getElementById('btn-auto').textContent='▶ Auto Play';document.getElementById('btn-auto').style.borderColor='var(--green)';document.getElementById('btn-auto').style.color='var(--green)';}
+function llmAuto(){
+  if(llmTimer){stopAuto();return;}
+  llmStep=0;renderPipeline();renderStep();
+  document.getElementById('btn-auto').textContent='⏹ Stop';
+  document.getElementById('btn-auto').style.borderColor='var(--red)';
+  document.getElementById('btn-auto').style.color='var(--red)';
+  llmTimer=setInterval(()=>{
+    if(llmStep>=LLM_STEPS.length-1){stopAuto();return;}
+    llmStep++;renderPipeline();renderStep();
+  },2200);
+}
+
+// Init LLM
+renderPipeline(); renderStep(); renderSummary();
+
+// ═══════════════════════════════════════
+//  RANDOM FOREST ENGINE
+// ═══════════════════════════════════════
+const RF_DATA=[
+  {f:[1,4,40],l:0},{f:[2,5,50],l:0},{f:[1,6,55],l:0},{f:[3,5,60],l:0},{f:[2,4,45],l:0},
+  {f:[4,7,70],l:1},{f:[5,7,80],l:1},{f:[6,8,85],l:1},{f:[7,7,90],l:1},{f:[8,8,95],l:1},
+  {f:[5,6,75],l:1},{f:[3,6,65],l:0},{f:[6,5,70],l:1},{f:[4,8,78],l:1},{f:[2,7,55],l:0},
+];
+
+function rfGini(labels){
+  const c={};labels.forEach(l=>c[l]=(c[l]||0)+1);
+  return 1-Object.values(c).reduce((s,v)=>s+(v/labels.length)**2,0);
+}
+function rfBestSplit(samples){
+  let best={gain:-Infinity,fi:0,th:0};
+  const pg=rfGini(samples.map(s=>s.l));
+  for(let f=0;f<3;f++){
+    const vals=[...new Set(samples.map(s=>s.f[f]))].sort((a,b)=>a-b);
+    for(let i=0;i<vals.length-1;i++){
+      const th=(vals[i]+vals[i+1])/2;
+      const L=samples.filter(s=>s.f[f]<=th),R=samples.filter(s=>s.f[f]>th);
+      if(!L.length||!R.length)continue;
+      const gain=pg-(L.length/samples.length)*rfGini(L.map(s=>s.l))-(R.length/samples.length)*rfGini(R.map(s=>s.l));
+      if(gain>best.gain)best={gain,fi:f,th};
+    }
+  }
+  return best;
+}
+function rfBuildTree(samples,depth=0,max=3){
+  const labels=samples.map(s=>s.l);
+  const c={0:0,1:0};labels.forEach(l=>c[l]++);
+  const maj=c[1]>=c[0]?1:0;
+  if(depth>=max||rfGini(labels)===0)return{leaf:true,pred:maj};
+  const{fi,th}=rfBestSplit(samples);
+  const L=samples.filter(s=>s.f[fi]<=th),R=samples.filter(s=>s.f[fi]>th);
+  if(!L.length||!R.length)return{leaf:true,pred:maj};
+  return{leaf:false,fi,th,left:rfBuildTree(L,depth+1,max),right:rfBuildTree(R,depth+1,max)};
+}
+function rfPredict(tree,f){
+  if(tree.leaf)return tree.pred;
+  return f[tree.fi]<=tree.th?rfPredict(tree.left,f):rfPredict(tree.right,f);
+}
+function rfBootstrap(data){return Array.from({length:data.length},()=>data[Math.floor(Math.random()*data.length)]);}
+
+let rfForest=Array.from({length:5},()=>rfBuildTree(rfBootstrap(RF_DATA)));
+
+function rfRebuild(){
+  const n=parseInt(document.getElementById('s-trees').value);
+  rfForest=Array.from({length:n},()=>rfBuildTree(rfBootstrap(RF_DATA)));
+  const btn=document.getElementById('rf-rebuild-btn');
+  btn.textContent='✓ Forest Rebuilt!';btn.style.background='#0d3d2a';
+  setTimeout(()=>{btn.textContent='🔄 Rebuild Forest';btn.style.background='#8b5cf622';},800);
+  rfUpdate();
+}
+
+function rfUpdate(){
+  const study=parseInt(document.getElementById('s-study').value);
+  const sleep=parseInt(document.getElementById('s-sleep').value);
+  const att=parseInt(document.getElementById('s-att').value);
+  const n=parseInt(document.getElementById('s-trees').value);
+  document.getElementById('v-study').textContent=study+'h';
+  document.getElementById('v-sleep').textContent=sleep+'h';
+  document.getElementById('v-att').textContent=att+'%';
+  document.getElementById('v-trees').textContent=n;
+  // Rebuild if tree count changed
+  if(rfForest.length!==n)rfForest=Array.from({length:n},()=>rfBuildTree(rfBootstrap(RF_DATA)));
+  const votes=rfForest.map(t=>rfPredict(t,[study,sleep,att]));
+  const passV=votes.filter(v=>v===1).length;
+  const failV=votes.length-passV;
+  const pred=passV>votes.length/2?1:0;
+  const conf=Math.max(passV,failV)/votes.length;
+  // Update result box
+  const rb=document.getElementById('rf-result-box');
+  rb.style.borderColor=pred===1?'var(--green)':'var(--red)';
+  rb.style.background=pred===1?'#0a2a1e':'#2a0f0f';
+  rb.querySelector('.result-emoji').textContent=pred===1?'🎉':'😟';
+  rb.querySelector('.result-word').textContent=pred===1?'PASS':'FAIL';
+  rb.querySelector('.result-word').style.color=pred===1?'var(--green)':'var(--red)';
+  document.getElementById('rf-conf').textContent=(conf*100).toFixed(0)+'%';
+  document.getElementById('rf-pass-count').textContent=passV;
+  document.getElementById('rf-fail-count').textContent=failV;
+  // Vote boxes
+  const vg=document.getElementById('rf-votes');
+  vg.innerHTML=votes.map(v=>`<div class="vote-box" style="background:${v===1?'#0d3d2a':'#3d1515'};border-color:${v===1?'var(--green)':'var(--red)'};">${v===1?'✓':'✗'}</div>`).join('');
+}
+
+rfUpdate();
+</script>
+</body>
+</html>
